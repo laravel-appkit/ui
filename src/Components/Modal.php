@@ -2,9 +2,12 @@
 
 namespace AppKit\UI\Components;
 
+use AppKit\UI\Attributes\Slot;
 use AppKit\UI\Components\Concerns\IsModal;
 use AppKit\UI\Facades\UI;
 
+#[Slot('body', default: true)]
+#[Slot('actions')]
 class Modal extends BaseComponent
 {
     use IsModal;

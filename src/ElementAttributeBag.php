@@ -3,12 +3,13 @@
 namespace AppKit\UI;
 
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 
 class ElementAttributeBag implements Htmlable
 {
     private ComponentBuilder $componentBuilder;
 
-    public function __construct(protected string $element)
+    public function __construct(protected string $element, protected ?string $tag)
     {
 
     }
@@ -23,6 +24,16 @@ class ElementAttributeBag implements Htmlable
     public function attributes(): array
     {
         return $this->componentBuilder->getAttributeBag($this->element)->getAttributes();
+    }
+
+    public function openingTag()
+    {
+        return new HtmlString('<' . $this->tag . ' ' . $this->__toString() . '>');
+    }
+
+    public function closingTag()
+    {
+        return new HtmlString('</' . $this->tag . '>');
     }
 
     public function __toString(): string

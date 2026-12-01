@@ -3,8 +3,10 @@
 namespace AppKit\UI\Components;
 
 use AppKit\UI\Attributes\Element;
+use AppKit\UI\Attributes\Slot;
 use AppKit\UI\ElementAttributeBag;
 
+#[Slot('field', default: true)]
 class FieldGroup extends BaseComponent
 {
     /**

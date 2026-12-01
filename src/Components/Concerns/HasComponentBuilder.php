@@ -132,7 +132,7 @@ trait HasComponentBuilder
      * @param string $element
      * @return ElementAttributeBag
      */
-    protected function registerElement(string $element): ElementAttributeBag
+    protected function registerElement(string $element, string $tag = 'div'): ElementAttributeBag
     {
         if (!array_key_exists(static::class, $this->componentBuilderElements)) {
             $this->componentBuilderElements[static::class] = [];
@@ -142,7 +142,7 @@ trait HasComponentBuilder
         $this->componentBuilderElements[static::class][] = $element;
 
         // return a wrapper, as we will need to generate the actual content attributes later
-        return new ElementAttributeBag($element);
+        return new ElementAttributeBag($element, $tag);
     }
 
     /**

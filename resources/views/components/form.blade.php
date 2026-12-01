@@ -3,7 +3,7 @@
         @if (isset($errors) && $errors->any())
         <x-appkit::alert type="error" title="Error">
             {{ config('formulate.form_error_message') }}
-            {{ dump($errors) }}
+            {{-- {{ dump($errors) }} --}}
         </x-appkit::alert>
         @endif
 

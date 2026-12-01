@@ -2,11 +2,13 @@
 
 namespace AppKit\UI;
 
+use AppKit\UI\Attributes\Slot;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Fluent;
 use Illuminate\View\ComponentAttributeBag;
 use Illuminate\View\ComponentSlot;
+use ReflectionClass;
 use Stringable;
 
 class DeferredComponent implements Htmlable, Stringable
@@ -25,19 +27,47 @@ class DeferredComponent implements Htmlable, Stringable
      */
     protected Fluent $options;
 
+    protected array $preRenderHooks = [];
+
+    protected array $postRenderHooks = [];
+
+    protected ?string $defaultSlotName = null;
+
+    protected array $slotNames = [];
+
     /**
      * Create an deferred component
      *
      * @param string $target The component that will be rendered
      * @param array $options All of the options that will be passed to the component
      */
-    public function __construct(public string $target, $options = [])
+    public function __construct(public string $target, $options)
     {
         // initialise the slots
         $this->slots = new Collection();
 
+        if (!is_array($options)) {
+            $this->slot($options);
+
+            $options = [];
+        }
+
         // store the options in the fluent object
         $this->options = new Fluent($options);
+
+        $classReflection = new ReflectionClass($target);
+        $slotAttributes = $classReflection->getAttributes(Slot::class);
+
+        foreach ($slotAttributes as $slotAttribute) {
+            /** @var Slot $slotAttributeInstance */
+            $slotAttributeInstance = $slotAttribute->newInstance();
+
+            if ($slotAttributeInstance->default) {
+                $this->defaultSlotName = $slotAttributeInstance->name;
+            }
+
+            $this->slotNames[] = $slotAttributeInstance->name;
+        }
     }
 
     /**
@@ -49,7 +79,16 @@ class DeferredComponent implements Htmlable, Stringable
      */
     public function __call($name, $arguments): self
     {
-        $this->options->$name(...$arguments);
+        if (in_array($name, $this->slotNames)) {
+            if ($name == $this->defaultSlotName) {
+                $this->slot($arguments[0]);
+            } else {
+                $this->slot($arguments[0], $name);
+            }
+        } else {
+            $this->options->$name(...$arguments);
+        }
+
 
         return $this;
     }
@@ -64,8 +103,6 @@ class DeferredComponent implements Htmlable, Stringable
      */
     public function slot(string|array|Collection $content, string $slot = '__default', array $attributes = []): self
     {
-        dump(func_get_args());
-
         // if we are passing an array, convert it to a collection to make our lives easier
         if (is_array($content)) {
             $content = new Collection($content);
@@ -96,6 +133,18 @@ class DeferredComponent implements Htmlable, Stringable
         return $this;
     }
 
+    public function preRender(callable $callable) {
+        $this->preRenderHooks[] = $callable;
+
+        return $this;
+    }
+
+    public function postRender(callable $callable) {
+        $this->postRenderHooks[] = $callable;
+
+        return $this;
+    }
+
     /**
      * Render the component to html
      *
@@ -105,6 +154,11 @@ class DeferredComponent implements Htmlable, Stringable
     {
         // make a component attribute bag with all of the configuration that we have
         $attributes = new ComponentAttributeBag($this->options->toArray());
+
+        // go through each of the pre-render hooks and call them on the content
+        foreach ($this->preRenderHooks as $preRenderHook) {
+            $attributes = $preRenderHook($attributes);
+        }
 
         // get all of the data for the component
         $data = [
@@ -119,7 +173,14 @@ class DeferredComponent implements Htmlable, Stringable
         }
 
         // load the deferred component view, and render it
-        return view('appkit-ui::deferred-component', $data)->render();
+        $rendered = view('appkit-ui::deferred-component', $data)->render();
+
+        // go through each of the post-render hooks and call them on the content
+        foreach ($this->postRenderHooks as $postRenderHook) {
+            $rendered = $postRenderHook($rendered);
+        }
+
+        return $rendered;
     }
 
     /**
