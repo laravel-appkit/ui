@@ -7,7 +7,7 @@ use Attribute;
 #[Attribute(Attribute::TARGET_PROPERTY)]
 final class Element
 {
-    public function __construct(public string $elementName, readonly string $tag = 'div')
+    public function __construct(public string $elementName, public readonly string $tag = 'div')
     {
 
     }

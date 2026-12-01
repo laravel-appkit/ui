@@ -8,8 +8,8 @@ use Attribute;
 final class Slot
 {
     public function __construct(
-        readonly string $name,
-        readonly bool $default = false,
+        public readonly string $name,
+        public readonly bool $default = false,
     ) {
 
     }

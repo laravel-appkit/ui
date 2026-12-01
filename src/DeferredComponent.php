@@ -133,13 +133,15 @@ class DeferredComponent implements Htmlable, Stringable
         return $this;
     }
 
-    public function preRender(callable $callable) {
+    public function preRender(callable $callable)
+    {
         $this->preRenderHooks[] = $callable;
 
         return $this;
     }
 
-    public function postRender(callable $callable) {
+    public function postRender(callable $callable)
+    {
         $this->postRenderHooks[] = $callable;
 
         return $this;
